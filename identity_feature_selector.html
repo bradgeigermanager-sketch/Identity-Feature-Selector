@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Identity Feature Selector</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1020;
+      color: #f5f7ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .selector {
+      background: #151a2f;
+      border-radius: 12px;
+      padding: 24px 28px;
+      max-width: 640px;
+      width: 100%;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .selector h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .selector p {
+      margin: 4px 0 16px;
+      color: #a9b0d9;
+      font-size: 14px;
+    }
+    .feature-name {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #ffdd7c;
+    }
+    .feature-category {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7fd3ff;
+      margin-bottom: 10px;
+    }
+    .feature-desc {
+      font-size: 14px;
+      color: #c3c8e8;
+      line-height: 1.4;
+      margin-bottom: 18px;
+    }
+    button {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover {
+      background: #2563eb;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #1f2937;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="selector">
+    <h1>Identity Feature Selector</h1>
+    <p>Click to randomly pick a feature from names, metadata, biometrics, LIAs, graph, or divergence.</p>
+
+    <div id="feature-category" class="feature-category"></div>
+    <div id="feature-name" class="feature-name"></div>
+    <div id="feature-desc" class="feature-desc"></div>
+
+    <div class="pill-row" id="feature-tags"></div>
+
+    <button id="spin-btn">
+      🎰 Spin for a random feature
+    </button>
+  </div>
+
+  <script>
+    const FEATURES = [
+      {
+        name: "Token-Overlap Name Feature",
+        category: "Names",
+        desc: "Measures how many name tokens (first, middle, last, aliases, initials) overlap between two identities.",
+        tags: ["names", "string-similarity", "interpretability"]
+      },
+      {
+        name: "Phonetic Similarity",
+        category: "Names",
+        desc: "Uses phonetic encodings (e.g., Soundex, Metaphone) to detect similar-sounding names across records.",
+        tags: ["names", "phonetics", "robustness"]
+      },
+      {
+        name: "DOB Distance",
+        category: "Metadata",
+        desc: "Computes the difference in days between two dates of birth to detect near-matches and conflicts.",
+        tags: ["metadata", "dob", "conflict-check"]
+      },
+      {
+        name: "Address-Distance Feature",
+        category: "Metadata",
+        desc: "Measures geospatial distance between addresses to strengthen or weaken merge decisions.",
+        tags: ["metadata", "geo", "merge-signal"]
+      },
+      {
+        name: "Biometric Coverage",
+        category: "Biometrics",
+        desc: "Counts and evaluates available biometric modalities (face, voice, fingerprint, iris) for an identity.",
+        tags: ["biometrics", "coverage", "evidence-strength"]
+      },
+      {
+        name: "Biometric Conflict Flag",
+        category: "Biometrics",
+        desc: "Flags incompatible biometric evidence between records, acting as a hard blocker for merges.",
+        tags: ["biometrics", "conflict", "hard-blocker"]
+      },
+      {
+        name: "LIA Entropy-Weighted Overlap",
+        category: "LIAs",
+        desc: "Weights shared LIAs by uniqueness to measure how strongly two identities are linked.",
+        tags: ["lia", "entropy", "link-strength"]
+      },
+      {
+        name: "LIA Stability-Weighted Overlap",
+        category: "LIAs",
+        desc: "Weights shared LIAs by temporal persistence, emphasizing long-term behavioral consistency.",
+        tags: ["lia", "stability", "behavior"]
+      },
+      {
+        name: "LIA Reuse Anomaly Score",
+        category: "LIAs / Fraud",
+        desc: "Quantifies how suspicious it is for a high-entropy LIA to appear across multiple entities.",
+        tags: ["lia", "fraud", "anomaly"]
+      },
+      {
+        name: "Graph Entity-Purity Score",
+        category: "Graph",
+        desc: "Evaluates how internally consistent an entity cluster is across DOBs, IDs, biometrics, and LIAs.",
+        tags: ["graph", "purity", "cluster-quality"]
+      },
+      {
+        name: "NOT-SAME-PERSON Edge Density",
+        category: "Graph / Divergence",
+        desc: "Counts and normalizes NOT_SAME_PERSON edges around an entity to detect instability or fraud risk.",
+        tags: ["graph", "divergence", "risk"]
+      },
+      {
+        name: "LIA Conflict Severity",
+        category: "LIAs / Divergence",
+        desc: "Scores how incompatible two identities’ LIAs are, weighted by entropy, stability, and risk.",
+        tags: ["lia", "conflict", "divergence"]
+      }
+    ];
+
+    function pickRandomFeature() {
+      const idx = Math.floor(Math.random() * FEATURES.length);
+      return FEATURES[idx];
+    }
+
+    function renderFeature(feature) {
+      document.getElementById("feature-category").textContent = feature.category;
+      document.getElementById("feature-name").textContent = feature.name;
+      document.getElementById("feature-desc").textContent = feature.desc;
+
+      const tagsEl = document.getElementById("feature-tags");
+      tagsEl.innerHTML = "";
+      feature.tags.forEach(tag => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = tag;
+        tagsEl.appendChild(span);
+      });
+    }
+
+    document.getElementById("spin-btn").addEventListener("click", () => {
+      const feature = pickRandomFeature();
+      renderFeature(feature);
+    });
+
+    // initial render
+    renderFeature(pickRandomFeature());
+  </script>
+</body>
+</html>
